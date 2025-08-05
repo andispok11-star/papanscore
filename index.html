@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Papan Skor Futsal & Badminton</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial Black', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: white;
+      text-align: center;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 2.2em;
+      text-shadow: 2px 2px #000;
+      margin-bottom: 0.3em;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 10px rgba(255,255,255,0.2);
+      animation: fadeIn 1.2s ease-out;
+    }
+
+    .controls select,
+    .controls input[type="text"] {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 1em;
+      margin: 5px;
+    }
+
+    .scoreboard {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 20px 0;
+      font-size: 2em;
+    }
+
+    .score-controls button {
+      padding: 10px 20px;
+      font-size: 1.2em;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      background: #ff9800;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .score-controls button:hover {
+      background: #e65100;
+    }
+
+    #timer {
+      font-size: 2em;
+      margin: 10px 0;
+    }
+
+    .section {
+      margin: 20px 0;
+    }
+
+    .vs-fire {
+      font-size: 1.8em;
+      color: red;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      .scoreboard {
+        flex-direction: column;
+        font-size: 1.6em;
+      }
+
+      .score-controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Papan Skor Olahraga</h1>
+    <div class="controls">
+      <label for="sport">Pilih Olahraga:</label>
+      <select id="sport" onchange="changeSport()">
+        <option value="futsal">Futsal</option>
+        <option value="badminton">Badminton</option>
+      </select><br/>
+      <input type="text" id="teamA" value="Tim A" onchange="updateNames()"/>
+      <span class="vs-fire">🔥 VS 🔥</span>
+      <input type="text" id="teamB" value="Tim B" onchange="updateNames()"/>
+    </div>
+
+    <div class="scoreboard">
+      <div id="nameA">Tim A</div>
+      <div>
+        <span id="scoreA">0</span> - <span id="scoreB">0</span><br/>
+        <span id="sets"></span>
+      </div>
+      <div id="nameB">Tim B</div>
+    </div>
+
+    <div id="timer" style="display:none;">00:00:00</div>
+
+    <div class="score-controls" id="scoreControls">
+      <button onclick="addScore('A')">+1 Tim A</button>
+      <button onclick="addScore('B')">+1 Tim B</button>
+      <button onclick="resetScore()">Reset</button>
+      <button onclick="playWhistle()">Peluit 🔊 (Spasi)</button>
+    </div>
+
+    <div class="section" id="futsalExtras" style="display: block;">
+      <label>Waktu (Menit): <input type="number" id="minutesInput" value="5"/></label>
+      <button onclick="startTimer()">Start</button>
+      <div>
+        <label>Foul Tim A: <input type="number" id="foulA" value="0"/></label><br/>
+        <label>Foul Tim B: <input type="number" id="foulB" value="0"/></label><br/>
+        <label>Kartu Kuning/Tim A: <input type="number" value="0"/></label>
+        <label>Kartu Merah/Tim A: <input type="number" value="0"/></label><br/>
+        <label>Kartu Kuning/Tim B: <input type="number" value="0"/></label>
+        <label>Kartu Merah/Tim B: <input type="number" value="0"/></label>
+      </div>
+    </div>
+
+    <div class="section" id="badmintonExtras" style="display: none;">
+      <label>Set Menang Tim A: <span id="setA">0</span></label><br/>
+      <label>Set Menang Tim B: <span id="setB">0</span></label><br/>
+      <button onclick="addSet('A')">+Set Tim A</button>
+      <button onclick="addSet('B')">+Set Tim B</button>
+    </div>
+  </div>
+
+  <!-- Audio -->
+  <audio id="whistle" src="whistle.mp3"></audio>
+  <audio id="start" src="start.mp3"></audio>
+  <audio id="scoreSound" src="score.mp3"></audio>
+  <audio id="bgm" src="bg-music.mp3" loop autoplay></audio>
+
+  <script>
+    let scoreA = 0, scoreB = 0, setA = 0, setB = 0;
+    let timerInterval = null;
+    let whistleSound = document.getElementById('whistle');
+    let startSound = document.getElementById('start');
+    let scoreSound = document.getElementById('scoreSound');
+    let bgm = document.getElementById('bgm');
+
+    function updateNames() {
+      document.getElementById('nameA').innerText = document.getElementById('teamA').value;
+      document.getElementById('nameB').innerText = document.getElementById('teamB').value;
+    }
+
+    function changeSport() {
+      let sport = document.getElementById('sport').value;
+      document.getElementById('futsalExtras').style.display = sport === 'futsal' ? 'block' : 'none';
+      document.getElementById('badmintonExtras').style.display = sport === 'badminton' ? 'block' : 'none';
+      document.getElementById('timer').style.display = sport === 'futsal' ? 'block' : 'none';
+    }
+
+    function addScore(team) {
+      scoreSound.currentTime = 0;
+      scoreSound.play();
+      if (team === 'A') {
+        scoreA++;
+        document.getElementById('scoreA').innerText = scoreA;
+      } else {
+        scoreB++;
+        document.getElementById('scoreB').innerText = scoreB;
+      }
+    }
+
+    function resetScore() {
+      scoreA = scoreB = 0;
+      document.getElementById('scoreA').innerText = 0;
+      document.getElementById('scoreB').innerText = 0;
+    }
+
+    function addSet(team) {
+      if (team === 'A') {
+        setA++;
+        document.getElementById('setA').innerText = setA;
+      } else {
+        setB++;
+        document.getElementById('setB').innerText = setB;
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      let minutes = parseInt(document.getElementById('minutesInput').value || "0");
+      let time = minutes * 60;
+      startSound.play();
+      timerInterval = setInterval(() => {
+        if (time <= 0) {
+          clearInterval(timerInterval);
+          return;
+        }
+        let hrs = Math.floor(time / 3600);
+        let mins = Math.floor((time % 3600) / 60);
+        let secs = time % 60;
+        document.getElementById('timer').innerText =
+          `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        time--;
+      }, 1000);
+    }
+
+    function playWhistle() {
+      whistleSound.currentTime = 0;
+      whistleSound.play();
+    }
+
+    document.body.addEventListener('keydown', function(e) {
+      if (e.code === "Space") {
+        e.preventDefault();
+        playWhistle();
+      }
+    });
+
+    // Autoplay background music (for some browsers requires interaction)
+    document.addEventListener('click', () => {
+      bgm.play().catch(() => {});
+    }, { once: true });
+
+    changeSport(); // initial call
+  </script>
+</body>
+</html>
